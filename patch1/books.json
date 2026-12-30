@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "defaultBookId": "kiki_words_1000",
+  "note": "以后新增词书时，在 data/<bookId>/ 下放入 words.json 并在此处添加条目；当只有 1 本书时界面自动隐藏切换器",
+  "books": [
+    {
+      "id": "kiki_words_1000",
+      "title": "KIKI 核心 1000 词",
+      "subtitle": "小学高频词 + 视觉词",
+      "rhythmType": "word",
+      "dataFile": "data/kiki_words_1000/words.json",
+      "audioDir": "../audio_chunks",
+      "groupSize": 30,
+      "dailyStep": 5,
+      "chunkSize": 50
+    }
+  ]
+}
