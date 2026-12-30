@@ -639,6 +639,12 @@
               <label class="switch"><input type="checkbox" id="swCamHidden"><span class="slider"></span></label>
             </div>
             <div>
+              <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;">选择摄像头设备（黑屏时点这里切换）</div>
+              <select id="camDeviceSelect" style="width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid #DCE7F5;background:#F8FBFF;color:var(--ink);font-size:12.5px;font-weight:700;outline:none;">
+                <option value="">自动选择摄像头</option>
+              </select>
+            </div>
+            <div>
               <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;">注视灵敏度</div>
               <div class="seg-grid" id="camSensGroup">
                 <button class="seg-btn active" data-sens="relaxed" type="button">宽松（推荐孩子）</button>
@@ -845,6 +851,7 @@
         // Patch 02 camera preferences (camera always defaults OFF on page load for safety & privacy)
         camHidden: false,
         camSensitivity: "relaxed", // "relaxed" | "standard"
+        camDeviceId: "",
         camPos: null // { xPct, yPct } saved when user drags orb
       };
 
@@ -889,6 +896,8 @@
       let camLastTickMs = 0;
       let camLookStreak = 0;
       let camAwayStreak = 0;
+      let camBlackStreak = 0;
+      let camActiveLabel = "";
       let camFaceDetector = null;
       let camNativeFaceOk = null;
       const camCanvas = document.createElement("canvas");
@@ -967,6 +976,7 @@
         camStatusPill: document.getElementById("camStatusPill"),
         swCamEnabled: document.getElementById("swCamEnabled"),
         swCamHidden: document.getElementById("swCamHidden"),
+        camDeviceSelect: document.getElementById("camDeviceSelect"),
         camSubOpts: document.getElementById("camSubOpts"),
         camNoteText: document.getElementById("camNoteText")
       };
@@ -1731,9 +1741,9 @@
           }).catch(() => { camFaceDetector = null; camNativeFaceOk = null; });
         }
 
-        // Core cross-browser YCbCr skin cluster + frontal symmetry + eye-band contrast
+        // Core cross-browser YCbCr skin cluster + frontal symmetry + eye-band contrast + black-frame check
         let skinCount = 0;
-        let sumX = 0, sumY = 0;
+        let sumX = 0, sumY = 0, sumLuma = 0;
         let minX = w, maxX = 0, minY = h, maxY = 0;
         const lum = new Float32Array(w * h);
 
@@ -1745,6 +1755,7 @@
             const Cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
             const Cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
             lum[y * w + x] = Y;
+            sumLuma += Y;
             if (Y > 46 && Y < 245 && Cb >= 75 && Cb <= 129 && Cr >= 131 && Cr <= 176) {
               skinCount++;
               sumX += x;
@@ -1758,6 +1769,21 @@
         }
 
         const totalPx = (w - 12) * (h - 8);
+        const avgLuma = sumLuma / totalPx;
+        if (avgLuma < 4.5) {
+          camBlackStreak++;
+          if (camBlackStreak === 10) {
+            els.camStatusPill.textContent = "画面全黑";
+            els.camNoteText.textContent = `当前设备「${camActiveLabel || "默认摄像头"}」输出纯黑画面：请在上方「选择摄像头设备」换一个摄像头，或检查笔记本镜头物理遮挡滑盖 / 键盘 F8 摄像头开关 / 是否被微信或会议软件占用。`;
+          }
+        } else {
+          if (camBlackStreak >= 10) {
+            els.camStatusPill.textContent = "纯本地运行中";
+            els.camNoteText.textContent = "正看屏幕 40 秒满圈 → 从单词背后弹出 1.9 倍皇冠大公仔（每轮最多 2 个）；离开 0–3 秒静默停住，超 3 秒 0.5 倍温柔慢退，绝不清空精灵、无红叉无弹窗。";
+          }
+          camBlackStreak = 0;
+        }
+
         const areaRatio = skinCount / totalPx;
         const relaxed = (prefs.camSensitivity !== "standard");
         let heuristicOk = false;
@@ -1833,7 +1859,43 @@
         updateCamRingUI();
       }
 
-      async function enableCameraRing() {
+      function isLikelyVirtualOrIR(label) {
+        return /\b(virtual|obs|ir|infrared|snap|manycam|droidcam|iriun)\b/i.test(label || "");
+      }
+
+      async function populateCameraDevices(activeDeviceId) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
+        try {
+          const all = await navigator.mediaDevices.enumerateDevices();
+          const cams = all.filter(d => d.kind === "videoinput");
+          els.camDeviceSelect.innerHTML = "";
+          cams.forEach((cam, idx) => {
+            const opt = document.createElement("option");
+            opt.value = cam.deviceId;
+            opt.textContent = cam.label || `摄像头 ${idx + 1}`;
+            if (cam.deviceId === activeDeviceId) opt.selected = true;
+            els.camDeviceSelect.appendChild(opt);
+          });
+          if (!cams.length) {
+            const opt = document.createElement("option");
+            opt.value = "";
+            opt.textContent = "未检测到摄像头";
+            els.camDeviceSelect.appendChild(opt);
+          }
+          return cams;
+        } catch {
+          return [];
+        }
+      }
+
+      async function openCameraStream(deviceId) {
+        const videoConstraints = deviceId
+          ? { deviceId: { exact: deviceId }, width: { ideal: 320 }, height: { ideal: 240 } }
+          : { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } };
+        return await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      }
+
+      async function enableCameraRing(forcedDeviceId = "") {
         if (!isCamSecureContext()) {
           els.swCamEnabled.checked = false;
           els.camStatusPill.textContent = "需 https 环境";
@@ -1848,12 +1910,49 @@
         }
         try {
           els.camStatusPill.textContent = "正在开启...";
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
-            audio: false
-          });
+          if (camStream) {
+            camStream.getTracks().forEach(t => t.stop());
+            camStream = null;
+          }
+
+          const targetId = forcedDeviceId || prefs.camDeviceId || "";
+          let stream;
+          try {
+            stream = await openCameraStream(targetId);
+          } catch {
+            // Fallback to default camera if remembered deviceId no longer exists
+            stream = await openCameraStream("");
+          }
+
+          let track = stream.getVideoTracks()[0];
+          let settings = track && track.getSettings ? track.getSettings() : {};
+          let activeId = settings.deviceId || "";
+          camActiveLabel = (track && track.label) || "";
+
+          const cams = await populateCameraDevices(activeId);
+
+          // If auto-selected camera is a virtual/IR camera and a real physical camera exists, switch automatically!
+          if (!forcedDeviceId && isLikelyVirtualOrIR(camActiveLabel)) {
+            const realCam = cams.find(c => c.deviceId && c.deviceId !== activeId && !isLikelyVirtualOrIR(c.label));
+            if (realCam) {
+              stream.getTracks().forEach(t => t.stop());
+              stream = await openCameraStream(realCam.deviceId);
+              track = stream.getVideoTracks()[0];
+              settings = track && track.getSettings ? track.getSettings() : {};
+              activeId = settings.deviceId || realCam.deviceId;
+              camActiveLabel = (track && track.label) || realCam.label;
+              await populateCameraDevices(activeId);
+            }
+          }
+
+          if (activeId) {
+            prefs.camDeviceId = activeId;
+            savePrefs();
+          }
+
           camStream = stream;
           els.camVideo.srcObject = stream;
+          els.camVideo.onloadedmetadata = () => { els.camVideo.play().catch(() => {}); };
           await els.camVideo.play().catch(() => {});
 
           if ("FaceDetector" in window) {
@@ -1866,12 +1965,14 @@
           camAwaySec = 0;
           camLookStreak = 2;
           camAwayStreak = 0;
+          camBlackStreak = 0;
           camLastTickMs = performance.now();
 
           els.camOrb.classList.add("visible");
           els.camOrb.classList.toggle("preview-hidden", !!prefs.camHidden);
           els.camSubOpts.classList.add("open");
           els.camStatusPill.textContent = "纯本地运行中";
+          els.camNoteText.textContent = `当前设备：${camActiveLabel || "默认摄像头"}。正看屏幕 40 秒满圈 → 弹出 1.9 倍皇冠大公仔（每轮最多 2 个）；离开 0–3 秒静默停住，超 3 秒 0.5 倍温柔慢退。`;
           requestAnimationFrame(() => positionCamOrb());
           updateCamRingUI();
 
@@ -1879,9 +1980,11 @@
           if (camEnergyTimer) clearInterval(camEnergyTimer);
           camDetectTimer = setInterval(analyzeCameraFrame, 200);
           camEnergyTimer = setInterval(tickCameraEnergy, 100);
-        } catch {
+        } catch (err) {
           disableCameraRing();
-          els.camStatusPill.textContent = "未授权摄像头";
+          els.camStatusPill.textContent = "摄像头开启失败";
+          els.camSubOpts.classList.add("open");
+          els.camNoteText.textContent = `无法打开摄像头（${err && err.name ? err.name : "权限被拒绝或被占用"}）：请确认浏览器已允许摄像头权限，且没有被微信/会议软件占用。`;
         }
       }
 
@@ -2532,6 +2635,13 @@
       els.swCamEnabled.addEventListener("change", () => {
         if (els.swCamEnabled.checked) enableCameraRing();
         else disableCameraRing();
+      });
+
+      els.camDeviceSelect.addEventListener("change", () => {
+        const devId = els.camDeviceSelect.value;
+        prefs.camDeviceId = devId;
+        savePrefs();
+        if (camEnabled) enableCameraRing(devId);
       });
 
       els.swCamHidden.addEventListener("change", () => {
