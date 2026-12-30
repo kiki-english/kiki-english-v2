@@ -1920,8 +1920,12 @@
           try {
             stream = await openCameraStream(targetId);
           } catch {
-            // Fallback to default camera if remembered deviceId no longer exists
-            stream = await openCameraStream("");
+            try {
+              stream = await openCameraStream("");
+            } catch {
+              // Ultimate compatibility fallback for strict Windows webcam drivers
+              stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
           }
 
           let track = stream.getVideoTracks()[0];
