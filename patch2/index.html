@@ -633,10 +633,10 @@
           <div class="cam-sub-opts" id="camSubOpts">
             <div class="toggle-row">
               <div>
-                <span class="toggle-label">隐藏圆形预览框</span>
-                <span class="toggle-sub">隐藏画面，光环与皇冠仍可静默工作</span>
+                <span class="toggle-label">显示圆形预览框</span>
+                <span class="toggle-sub">关掉可隐藏画面，光环与皇冠仍可静默工作</span>
               </div>
-              <label class="switch"><input type="checkbox" id="swCamHidden"><span class="slider"></span></label>
+              <label class="switch"><input type="checkbox" id="swCamHidden" checked><span class="slider"></span></label>
             </div>
             <div>
               <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;">选择摄像头设备（黑屏时点这里切换）</div>
@@ -1956,7 +1956,7 @@
 
           // Always reveal the circular preview when user explicitly turns camera ON
           prefs.camHidden = false;
-          els.swCamHidden.checked = false;
+          els.swCamHidden.checked = true;
           savePrefs();
 
           camStream = stream;
@@ -2662,7 +2662,7 @@
       });
 
       els.swCamHidden.addEventListener("change", () => {
-        prefs.camHidden = els.swCamHidden.checked;
+        prefs.camHidden = !els.swCamHidden.checked;
         savePrefs();
         els.camOrb.classList.toggle("preview-hidden", prefs.camHidden);
       });
@@ -2670,7 +2670,7 @@
       els.camHideMiniBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         prefs.camHidden = true;
-        els.swCamHidden.checked = true;
+        els.swCamHidden.checked = false;
         savePrefs();
         els.camOrb.classList.add("preview-hidden");
       });
@@ -2686,7 +2686,7 @@
       document.getElementById("resetCamPosBtn").addEventListener("click", () => {
         prefs.camPos = null;
         prefs.camHidden = false;
-        els.swCamHidden.checked = false;
+        els.swCamHidden.checked = true;
         els.camOrb.classList.remove("preview-hidden");
         savePrefs();
         requestAnimationFrame(() => positionCamOrb());
@@ -2736,7 +2736,7 @@
         todayWords = getDayWords(progress.day);
 
         initCamOrbDrag();
-        els.swCamHidden.checked = !!prefs.camHidden;
+        els.swCamHidden.checked = !prefs.camHidden;
         document.querySelectorAll("#camSensGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.sens === prefs.camSensitivity));
 
         renderBookSwitcher();
