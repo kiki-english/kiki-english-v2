@@ -651,6 +651,24 @@
                 <button class="seg-btn" data-sens="standard" type="button">标准</button>
               </div>
             </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;">满圈充能时长</div>
+              <div class="seg-grid" id="camChargeGroup" style="grid-template-columns:repeat(4,1fr);gap:6px;">
+                <button class="seg-btn" data-sec="15" type="button">15秒</button>
+                <button class="seg-btn active" data-sec="20" type="button">20秒</button>
+                <button class="seg-btn" data-sec="30" type="button">30秒</button>
+                <button class="seg-btn" data-sec="40" type="button">40秒</button>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;">每轮皇冠上限</div>
+              <div class="seg-grid" id="camMaxCrownGroup" style="grid-template-columns:repeat(4,1fr);gap:6px;">
+                <button class="seg-btn" data-cap="2" type="button">2个</button>
+                <button class="seg-btn active" data-cap="3" type="button">3个</button>
+                <button class="seg-btn" data-cap="4" type="button">4个</button>
+                <button class="seg-btn" data-cap="99" type="button">不限</button>
+              </div>
+            </div>
             <div class="backup-row">
               <button class="nav-btn" id="resetCamPosBtn" type="button">↻ 预览框回默认位</button>
               <button class="nav-btn" id="previewCrownBtn" type="button">👑 预览 1 次皇冠</button>
@@ -851,6 +869,8 @@
         // Patch 02 camera preferences (camera always defaults OFF on page load for safety & privacy)
         camHidden: false,
         camSensitivity: "relaxed", // "relaxed" | "standard"
+        camChargeSec: 20, // 15 | 20 | 30 | 40
+        camMaxCrowns: 3,  // 2 | 3 | 4 | 99 (unlimited)
         camDeviceId: "",
         camPos: null // { xPct, yPct } saved when user drags orb
       };
@@ -879,11 +899,11 @@
       let slotCursor = 0;
 
       // Patch 02 runtime state (pure local camera, default OFF)
-      const CAM_CHARGE_SEC = 40.0;
       const CAM_HOLD_SEC = 3.0;
       const CAM_DECAY_RATE = 0.5; // 0.5x gentle slow decay after 3s away
-      const CAM_MAX_CROWNS_PER_ROUND = 2;
       const CAM_RING_CIRC = 282.74; // 2 * Math.PI * 45
+      function getCamChargeSec() { return Number(prefs.camChargeSec) || 20; }
+      function getCamMaxCrowns() { return Number(prefs.camMaxCrowns) || 3; }
 
       let camEnabled = false;
       let camStream = null;
@@ -1616,11 +1636,14 @@
       function updateCamRingUI() {
         const pct = Math.max(0, Math.min(1, camEnergy));
         const offset = CAM_RING_CIRC * (1 - pct);
+        const maxC = getCamMaxCrowns();
         if (els.camRingFg) els.camRingFg.style.strokeDashoffset = offset.toFixed(2);
-        if (els.camCrownPill) els.camCrownPill.textContent = `👑 ${camCrownsThisRound}/${CAM_MAX_CROWNS_PER_ROUND}`;
+        if (els.camCrownPill) {
+          els.camCrownPill.textContent = maxC >= 99 ? `👑 ${camCrownsThisRound}` : `👑 ${camCrownsThisRound}/${maxC}`;
+        }
         if (els.camOrb) {
-          els.camOrb.classList.toggle("charging", camEnabled && isPlaying && camLooking && camCrownsThisRound < CAM_MAX_CROWNS_PER_ROUND);
-          els.camOrb.classList.toggle("crown-max", camEnabled && camCrownsThisRound >= CAM_MAX_CROWNS_PER_ROUND);
+          els.camOrb.classList.toggle("charging", camEnabled && isPlaying && camLooking && camCrownsThisRound < maxC);
+          els.camOrb.classList.toggle("crown-max", camEnabled && camCrownsThisRound >= maxC);
         }
       }
 
@@ -1648,10 +1671,11 @@
         const baseSize = isNarrow ? 34 : 46;
         const crownSize = Math.round(baseSize * 1.9); // 1.8~2x normal sprite size!
 
-        // Land prominently on the lower grass foreground (left-center for 1st, right-center for 2nd)
-        const lane = (camCrownsThisRound % 2 === 1) ? 0.34 : 0.66;
-        const targetX = Math.max(crownSize * 0.6, Math.min(W - crownSize * 0.6, W * lane + (Math.random() - 0.5) * W * 0.14));
-        const targetY = Math.min(H - 14, Math.max(cardRect.bottom + crownSize * 0.85, H * 0.90));
+        // Spread crown sprites nicely across left / center / right grass foreground
+        const lanes = [0.24, 0.50, 0.76, 0.37, 0.63];
+        const lane = lanes[(Math.max(1, camCrownsThisRound) - 1) % lanes.length];
+        const targetX = Math.max(crownSize * 0.6, Math.min(W - crownSize * 0.6, W * lane + (Math.random() - 0.5) * W * 0.08));
+        const targetY = Math.min(H - 14, Math.max(cardRect.bottom + crownSize * 0.85, H * (0.86 + (camCrownsThisRound % 2) * 0.05)));
         const startX = cardRect.left + cardRect.width / 2;
         const startY = cardRect.top + cardRect.height * 0.46;
 
@@ -1836,14 +1860,17 @@
           return;
         }
 
+        const chargeSec = getCamChargeSec();
+        const maxC = getCamMaxCrowns();
+
         if (camLooking) {
           camAwaySec = 0;
-          if (camCrownsThisRound < CAM_MAX_CROWNS_PER_ROUND) {
-            camEnergy = Math.min(1, camEnergy + dt / CAM_CHARGE_SEC);
+          if (camCrownsThisRound < maxC) {
+            camEnergy = Math.min(1, camEnergy + dt / chargeSec);
             if (camEnergy >= 1) {
               camCrownsThisRound++;
               launchCrownSpriteFromWord();
-              camEnergy = (camCrownsThisRound < CAM_MAX_CROWNS_PER_ROUND) ? 0 : 1;
+              camEnergy = (camCrownsThisRound < maxC) ? 0 : 1;
             }
           } else {
             camEnergy = 1;
@@ -1852,8 +1879,8 @@
           camAwaySec += dt;
           // 0~3s away: silently hold still without resetting
           // >3s away: gentle 0.5x slow decay; NEVER clear sprites, NEVER alert or show red X
-          if (camAwaySec > CAM_HOLD_SEC && camCrownsThisRound < CAM_MAX_CROWNS_PER_ROUND) {
-            camEnergy = Math.max(0, camEnergy - (dt / CAM_CHARGE_SEC) * CAM_DECAY_RATE);
+          if (camAwaySec > CAM_HOLD_SEC && camCrownsThisRound < maxC) {
+            camEnergy = Math.max(0, camEnergy - (dt / chargeSec) * CAM_DECAY_RATE);
           }
         }
         updateCamRingUI();
@@ -2683,6 +2710,24 @@
         });
       });
 
+      document.querySelectorAll("#camChargeGroup .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          prefs.camChargeSec = Number(btn.dataset.sec);
+          savePrefs();
+          document.querySelectorAll("#camChargeGroup .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.sec) === getCamChargeSec()));
+        });
+      });
+
+      document.querySelectorAll("#camMaxCrownGroup .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          prefs.camMaxCrowns = Number(btn.dataset.cap);
+          savePrefs();
+          document.querySelectorAll("#camMaxCrownGroup .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.cap) === getCamMaxCrowns()));
+          if (camCrownsThisRound < getCamMaxCrowns() && camEnergy >= 1) camEnergy = 0;
+          updateCamRingUI();
+        });
+      });
+
       document.getElementById("resetCamPosBtn").addEventListener("click", () => {
         prefs.camPos = null;
         prefs.camHidden = false;
@@ -2695,11 +2740,11 @@
       document.getElementById("previewCrownBtn").addEventListener("click", () => {
         if (!camEnabled) return;
         closeDrawer();
-        // Trigger 1 immediate crown sprite preview (capped at 2 per round)
-        if (camCrownsThisRound < CAM_MAX_CROWNS_PER_ROUND) {
+        const maxC = getCamMaxCrowns();
+        if (camCrownsThisRound < maxC) {
           camCrownsThisRound++;
           launchCrownSpriteFromWord();
-          camEnergy = (camCrownsThisRound < CAM_MAX_CROWNS_PER_ROUND) ? 0 : 1;
+          camEnergy = (camCrownsThisRound < maxC) ? 0 : 1;
           updateCamRingUI();
         } else {
           launchCrownSpriteFromWord();
@@ -2738,6 +2783,8 @@
         initCamOrbDrag();
         els.swCamHidden.checked = !prefs.camHidden;
         document.querySelectorAll("#camSensGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.sens === prefs.camSensitivity));
+        document.querySelectorAll("#camChargeGroup .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.sec) === getCamChargeSec()));
+        document.querySelectorAll("#camMaxCrownGroup .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.cap) === getCamMaxCrowns()));
 
         renderBookSwitcher();
         renderRoundButtons();
