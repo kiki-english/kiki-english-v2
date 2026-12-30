@@ -560,7 +560,7 @@
         <circle class="cam-ring-fg" id="camRingFg" cx="50" cy="50" r="45" stroke-dasharray="282.74" stroke-dashoffset="282.74"></circle>
       </svg>
       <div class="cam-video-clip">
-        <video id="camVideo" autoplay playsinline muted></video>
+        <video id="camVideo" autoplay playsinline webkit-playsinline muted></video>
       </div>
       <button class="cam-hide-mini" id="camHideMiniBtn" type="button" title="隐藏预览框">✕</button>
       <span class="cam-crown-pill" id="camCrownPill">👑 0/2</span>
@@ -1954,16 +1954,12 @@
             savePrefs();
           }
 
+          // Always reveal the circular preview when user explicitly turns camera ON
+          prefs.camHidden = false;
+          els.swCamHidden.checked = false;
+          savePrefs();
+
           camStream = stream;
-          els.camVideo.srcObject = stream;
-          els.camVideo.onloadedmetadata = () => { els.camVideo.play().catch(() => {}); };
-          await els.camVideo.play().catch(() => {});
-
-          if ("FaceDetector" in window) {
-            try { camFaceDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }); }
-            catch { camFaceDetector = null; }
-          }
-
           camEnabled = true;
           camLooking = true;
           camAwaySec = 0;
@@ -1972,13 +1968,30 @@
           camBlackStreak = 0;
           camLastTickMs = performance.now();
 
+          // IMPORTANT for iOS Safari: make container visible BEFORE attaching/playing video,
+          // and never block on await video.play()!
           els.camOrb.classList.add("visible");
-          els.camOrb.classList.toggle("preview-hidden", !!prefs.camHidden);
+          els.camOrb.classList.remove("preview-hidden");
           els.camSubOpts.classList.add("open");
           els.camStatusPill.textContent = "纯本地运行中";
           els.camNoteText.textContent = `当前设备：${camActiveLabel || "默认摄像头"}。正看屏幕 40 秒满圈 → 弹出 1.9 倍皇冠大公仔（每轮最多 2 个）；离开 0–3 秒静默停住，超 3 秒 0.5 倍温柔慢退。`;
+          positionCamOrb();
           requestAnimationFrame(() => positionCamOrb());
           updateCamRingUI();
+
+          els.camVideo.muted = true;
+          els.camVideo.playsInline = true;
+          els.camVideo.setAttribute("playsinline", "");
+          els.camVideo.setAttribute("webkit-playsinline", "");
+          els.camVideo.srcObject = stream;
+          const tryPlay = () => { els.camVideo.play().catch(() => {}); };
+          els.camVideo.onloadedmetadata = tryPlay;
+          tryPlay();
+
+          if ("FaceDetector" in window) {
+            try { camFaceDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }); }
+            catch { camFaceDetector = null; }
+          }
 
           if (camDetectTimer) clearInterval(camDetectTimer);
           if (camEnergyTimer) clearInterval(camEnergyTimer);
