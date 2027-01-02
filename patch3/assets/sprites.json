@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "note": "以后新增精灵或公仔图片，只需把图片放进 assets/sprites/ 并在此列表加一行，无需改动 index.html 主代码",
+  "items": [
+    {
+      "name": "brown",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_brown.webp"
+    },
+    {
+      "name": "ice_cream",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_ice_cream.webp"
+    },
+    {
+      "name": "mini_cat",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_mini_cat.webp"
+    },
+    {
+      "name": "mini_dog",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_mini_dog.webp"
+    },
+    {
+      "name": "mini_fox",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_mini_fox.webp"
+    },
+    {
+      "name": "mini_rabbit",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_mini_rabbit.webp"
+    },
+    {
+      "name": "mini_sheep",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_mini_sheep.webp"
+    },
+    {
+      "name": "minibear",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_minibear.webp"
+    },
+    {
+      "name": "pinkbear",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_pinkbear.webp"
+    },
+    {
+      "name": "rainbow",
+      "group": "gongzai",
+      "src": "assets/sprites/gongzai_rainbow.webp"
+    },
+    {
+      "name": "cloud",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_cloud.webp"
+    },
+    {
+      "name": "cloudy",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_cloudy.webp"
+    },
+    {
+      "name": "dark_cloud",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_dark_cloud.webp"
+    },
+    {
+      "name": "moon",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_moon.webp"
+    },
+    {
+      "name": "rain",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_rain.webp"
+    },
+    {
+      "name": "snow",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_snow.webp"
+    },
+    {
+      "name": "sun",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_sun.webp"
+    },
+    {
+      "name": "wind",
+      "group": "jingling",
+      "src": "assets/sprites/jingling_wind.webp"
+    }
+  ]
+}

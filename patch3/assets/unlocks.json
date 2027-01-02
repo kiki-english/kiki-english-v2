@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "note": "盲盒可解锁公仔配置清单。pack='original' 为100%原创无版权风险素材；私人自用IP角色通过浏览器本地导入（IndexedDB）或独立 ip_private 包加载，后期商用只需关闭 enableIpPack 即可彻底隔离。",
+  "seriesLabels": {
+    "pony_original": "彩虹独角兽",
+    "ocean_original": "海洋小可爱",
+    "zoo_original": "动物园萌宠",
+    "fairy_original": "糖果小仙子",
+    "ip_private": "私人自用包"
+  },
+  "items": [
+    {
+      "id": "pony_star_violet",
+      "name": "星空紫独角兽",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_star_violet.webp"
+    },
+    {
+      "id": "ocean_jellyfish",
+      "name": "粉粉小水母",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_jellyfish.webp"
+    },
+    {
+      "id": "pony_party_pink",
+      "name": "糖果粉派对小马",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_party_pink.webp"
+    },
+    {
+      "id": "ocean_beluga",
+      "name": "奶油小白鲸",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_beluga.webp"
+    },
+    {
+      "id": "pony_rainbow_sky",
+      "name": "彩虹天蓝飞马",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_rainbow_sky.webp"
+    },
+    {
+      "id": "ocean_clownfish",
+      "name": "橙橙小丑鱼",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_clownfish.webp"
+    },
+    {
+      "id": "pony_butter_yellow",
+      "name": "蝴蝶奶油小马",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_butter_yellow.webp"
+    },
+    {
+      "id": "ocean_narwhal",
+      "name": "独角小鲸鱼",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_narwhal.webp"
+    },
+    {
+      "id": "pony_apple_cowboy",
+      "name": "蜂蜜牛仔小马",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_apple_cowboy.webp"
+    },
+    {
+      "id": "ocean_starfish",
+      "name": "微笑小海星",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_starfish.webp"
+    },
+    {
+      "id": "pony_crystal_white",
+      "name": "水晶珍珠独角兽",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_crystal_white.webp"
+    },
+    {
+      "id": "ocean_octopus",
+      "name": "紫紫小章鱼",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_octopus.webp"
+    },
+    {
+      "id": "pony_sun_princess",
+      "name": "太阳皇冠公主马",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_sun_princess.webp"
+    },
+    {
+      "id": "ocean_crab",
+      "name": "珊瑚小螃蟹",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_crab.webp"
+    },
+    {
+      "id": "pony_moon_princess",
+      "name": "月亮星夜公主马",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_moon_princess.webp"
+    },
+    {
+      "id": "ocean_orca",
+      "name": "萌萌小虎鲸",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_orca.webp"
+    },
+    {
+      "id": "pony_heart_princess",
+      "name": "爱心玫瑰公主马",
+      "series": "pony_original",
+      "pack": "original",
+      "src": "assets/unlocks/pony_heart_princess.webp"
+    },
+    {
+      "id": "ocean_seahorse",
+      "name": "蜜桃小海马",
+      "series": "ocean_original",
+      "pack": "original",
+      "src": "assets/unlocks/ocean_seahorse.webp"
+    }
+  ]
+}
